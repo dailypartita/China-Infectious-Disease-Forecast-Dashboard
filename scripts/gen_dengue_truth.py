@@ -46,12 +46,22 @@ def load_dengue_rows() -> list[tuple[str, float]]:
 
 
 def monthly_as_ofs() -> list[str]:
+    """Reference dates from every dengue task.
+
+    Round 0 lists Mondays (including a 1st that falls on Monday). Round 1
+    lists the other month-starts. Both are as-of dates for dengue truth.
+    """
     tasks = json.loads(fetch(TASKS_URL))
-    for model_task in tasks["rounds"][0]["model_tasks"]:
-        targets = model_task["task_ids"]["target"]["optional"] or []
-        if TARGET in targets:
-            return model_task["task_ids"]["reference_date"]["optional"]
-    sys.exit("dengue model_task not found in round 0 of tasks.json")
+    dates = []
+    for rnd in tasks.get("rounds", []):
+        for model_task in rnd.get("model_tasks", []):
+            targets = model_task["task_ids"]["target"]["optional"] or []
+            if TARGET in targets:
+                dates.extend(model_task["task_ids"]["reference_date"]["optional"] or [])
+    dates = sorted(set(dates))
+    if not dates:
+        sys.exit("dengue model_task not found in tasks.json")
+    return dates
 
 
 def global_max_as_of(targets_dir: Path) -> str | None:

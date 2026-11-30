@@ -334,6 +334,30 @@ jobs:
           persist-credentials: false
           repository: ${{ needs.check.outputs.hub }}
           path: 'repo'
+      - name: "Show dengue month-starts to predtimechart"
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("repo/hub-config/tasks.json")
+          tasks = json.loads(path.read_text())
+          rounds = tasks["rounds"]
+          if len(rounds) < 2:
+              raise SystemExit(0)
+          extra = []
+          for rnd in rounds[1:]:
+              for task in rnd["model_tasks"]:
+                  extra.extend(task["task_ids"]["reference_date"]["optional"] or [])
+          if not extra:
+              raise SystemExit(0)
+          # predtimechart only reads rounds_idx 0, and hubAdmin requires the
+          # reference_date lists inside that round to match. Union the other
+          # rounds' dates into every round-0 task in this checkout only.
+          for task in rounds[0]["model_tasks"]:
+              current = task["task_ids"]["reference_date"]["optional"] or []
+              task["task_ids"]["reference_date"]["optional"] = sorted(set(current) | set(extra))
+          path.write_text(json.dumps(tasks, indent=4, ensure_ascii=False) + "\n")
+          PY
       - id: build-targets
         name: "Generate target data"
         env:
