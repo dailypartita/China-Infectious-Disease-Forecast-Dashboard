@@ -19,7 +19,9 @@
         "YIMUU-DiffQGBM"
     ],
     "wk inc flu prop ili": [
-        "GZNL-FluLGBMCQR"
+        "LZU-FluENKF",
+        "GZNL-FluLGBMCQR",
+        "YIMUU-FluDiffQGBM"
     ],
     "mo inc dengue cases": [
         "GZNL-DengueLGBMCQR",
