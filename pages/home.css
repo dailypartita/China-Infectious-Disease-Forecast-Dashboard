@@ -141,3 +141,29 @@
   color: #003a80;
   border-bottom-color: rgba(0, 58, 128, 0.45);
 }
+
+/* Hubverse forecast/eval.qmd ships with "this is replaced" as a JS mount
+   placeholder. Hide it and show a loading label until the chart boots. */
+#forecastViz_row > p:only-child,
+#predEval_row > p:only-child {
+  margin: 1.25rem 0;
+  min-height: 1.5rem;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  color: #666;
+}
+
+#forecastViz_row > p:only-child:not([data-loading]),
+#predEval_row > p:only-child:not([data-loading]) {
+  color: transparent;
+  position: relative;
+}
+
+#forecastViz_row > p:only-child:not([data-loading])::after,
+#predEval_row > p:only-child:not([data-loading])::after {
+  content: "加载中…";
+  color: #666;
+  position: absolute;
+  left: 0;
+  top: 0;
+}

@@ -8,5 +8,21 @@ for (var i = 0; i < all_links.length; i++){
        }
 }
 </script>
+<script type="text/javascript">
+(function () {
+  // Replace Hubverse mount placeholders before PredTimeChart / PredEvals boot.
+  ["forecastViz_row", "predEval_row"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var p = el.querySelector(":scope > p");
+    if (p && /^\s*this is replaced\s*$/i.test(p.textContent)) {
+      p.textContent = "加载中…";
+      p.setAttribute("data-loading", "");
+      el.setAttribute("aria-busy", "true");
+      el.setAttribute("aria-live", "polite");
+    }
+  });
+})();
+</script>
 <script src="resources/target-models.js"></script>
 <script src="resources/forecast-window.js"></script>
