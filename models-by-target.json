@@ -12,6 +12,7 @@
         "GZNL-Mantis",
         "GZNL-Mantis2",
         "GZNL-VincentAvg",
+        "LZU-CovidENKF",
         "LZU-ASVENKF",
         "LZU-LES",
         "LZU-SetPredict",
@@ -19,6 +20,11 @@
         "YIMUU-DiffQGBM"
     ],
     "wk inc flu prop ili": [
+        "XMU_CTModelling-FNN",
+        "XMU_CTModelling-GRU",
+        "XMU_CTModelling-LSTM",
+        "XMU_CTModelling-TCN",
+        "XMU_CTModelling-XGBoost",
         "LZU-FluENKF",
         "GZNL-FluLGBMCQR",
         "YIMUU-FluDiffQGBM"
