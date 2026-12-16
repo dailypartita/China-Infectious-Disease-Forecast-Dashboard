@@ -20,6 +20,7 @@
         "YIMUU-DiffQGBM"
     ],
     "wk inc flu prop ili": [
+        "MUST-SEIRS",
         "XMU_CTModelling-FNN",
         "XMU_CTModelling-GRU",
         "XMU_CTModelling-LSTM",
