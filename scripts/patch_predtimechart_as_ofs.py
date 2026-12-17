@@ -34,8 +34,9 @@ this script:
 - keeps a model in ``models`` only when ``model-metadata/<model>.yaml``
   still exists on the Hub. Ids found only in historical forecast JSON
   (deleted test models) are dropped. ``model_urls`` are added only for
-  models that have that metadata. ``initial_checked_models`` is not
-  changed, so a newly added model shows up unchecked.
+  models that have that metadata. ``initial_checked_models`` drops names
+  that are no longer in ``models``, because PredTimeChart will not start
+  if a default-checked model is missing from that list.
 - writes ``models-by-target.json`` beside the options file. predtimechart
   v3's options schema sets ``additionalProperties`` to false, so this
   mapping cannot live inside ``predtimechart-options.json``. Each target
@@ -556,17 +557,20 @@ def patch_ptc_data(
     # JSON is not kept.
     candidates = union_models(existing_models, discovered)
     kept_models = [model for model in candidates if has_metadata(model)]
-    checked = {
+    # PredTimeChart refuses to initialize when initial_checked_models names a
+    # model that is not in models. Rebuild Data copies that list from
+    # predtimechart-config.yml, and a later deletion can remove the model from
+    # models while leaving the checked name behind. Drop checked names that
+    # are no longer kept. If that empties the list, check every remaining model.
+    checked_list = [
         model
         for model in (options.get("initial_checked_models") or [])
         if isinstance(model, str)
-    }
-    dropped_checked = [model for model in existing_models if model in checked and model not in set(kept_models)]
-    if dropped_checked:
-        raise RuntimeError(
-            "refusing to drop initial_checked_models with no Hub metadata: "
-            + ", ".join(dropped_checked)
-        )
+    ]
+    kept_checked = [model for model in checked_list if model in set(kept_models)]
+    if checked_list and not kept_checked:
+        kept_checked = list(kept_models)
+    checked_changed = kept_checked != checked_list
     if "models" in options and not kept_models:
         raise RuntimeError("no models with Hub metadata left; refusing to write an empty models list")
 
@@ -598,7 +602,7 @@ def patch_ptc_data(
     result.models_removed = [model for model in existing_models if model not in set(kept_models)]
     result.models_by_target = models_by_target
     result.options_changed = (
-        new_as_ofs != options.get("available_as_ofs") or models_changed or urls_changed
+        new_as_ofs != options.get("available_as_ofs") or models_changed or urls_changed or checked_changed
     )
     if result.options_changed:
         options["available_as_ofs"] = new_as_ofs
@@ -606,6 +610,8 @@ def patch_ptc_data(
             options["models"] = kept_models
         if existing_urls is not None or urls:
             options["model_urls"] = urls
+        if checked_changed:
+            options["initial_checked_models"] = kept_checked
         # Match upstream json.dump(..., indent=4): no trailing newline after "}".
         options_path.write_text(json.dumps(options, indent=4))
 

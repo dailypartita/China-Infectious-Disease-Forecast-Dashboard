@@ -16,7 +16,7 @@ name: Patch dengue truth and as-of options
 # rewrites available_as_ofs to dates that have a real target file, and keeps a
 # model in models only when Hub model-metadata/<model>.yaml still exists
 # (with a metadata link in that case). Models that remain only in historical
-# forecast JSON are dropped. initial_checked_models is left unchanged. The
+# forecast JSON are dropped. initial_checked_models drops names that are no longer in models. The
 # same run writes models-by-target.json so the forecast page can list the
 # models that have forecast data for the selected target. That mapping is not
 # stored in predtimechart-options.json: predtimechart v3 rejects extra fields.
