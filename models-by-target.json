@@ -1,26 +1,26 @@
 {
     "wk inc covid prop ili": [
         "CNCovidHub-ensemble",
+        "GZNL-Mantis",
+        "GZNL-Mantis2",
+        "LZU-CovidENKF",
         "MUST-SEIRS",
         "XMU_CTModelling-FNN",
         "XMU_CTModelling-GRU",
         "XMU_CTModelling-LSTM",
         "XMU_CTModelling-TCN",
         "XMU_CTModelling-XGBoost",
-        "GZNL-Mantis",
-        "GZNL-Mantis2",
-        "LZU-CovidENKF",
         "YIMUU-DiffQGBM"
     ],
     "wk inc flu prop ili": [
         "CNCovidHub-ensemble",
+        "LZU-FluENKF",
         "MUST-SEIRS",
         "XMU_CTModelling-FNN",
         "XMU_CTModelling-GRU",
         "XMU_CTModelling-LSTM",
         "XMU_CTModelling-TCN",
         "XMU_CTModelling-XGBoost",
-        "LZU-FluENKF",
         "YIMUU-FluDiffQGBM"
     ],
     "mo inc dengue cases": []
