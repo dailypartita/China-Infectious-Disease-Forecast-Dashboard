@@ -1,8 +1,6 @@
 {
     "wk inc covid prop ili": [
         "CNCovidHub-ensemble",
-        "GZNL-NextWave",
-        "LZU-Sentinel",
         "MUST-SEIRS",
         "XMU_CTModelling-FNN",
         "XMU_CTModelling-GRU",
@@ -11,15 +9,11 @@
         "XMU_CTModelling-XGBoost",
         "GZNL-Mantis",
         "GZNL-Mantis2",
-        "GZNL-VincentAvg",
         "LZU-CovidENKF",
-        "LZU-ASVENKF",
-        "LZU-LES",
-        "LZU-SetPredict",
-        "LZU-SinglePoint",
         "YIMUU-DiffQGBM"
     ],
     "wk inc flu prop ili": [
+        "CNCovidHub-ensemble",
         "MUST-SEIRS",
         "XMU_CTModelling-FNN",
         "XMU_CTModelling-GRU",
@@ -27,11 +21,7 @@
         "XMU_CTModelling-TCN",
         "XMU_CTModelling-XGBoost",
         "LZU-FluENKF",
-        "GZNL-FluLGBMCQR",
         "YIMUU-FluDiffQGBM"
     ],
-    "mo inc dengue cases": [
-        "GZNL-DengueLGBMCQR",
-        "GZNL-DengueSARIMAX"
-    ]
+    "mo inc dengue cases": []
 }
