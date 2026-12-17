@@ -17,14 +17,18 @@ target_date_col_name: target_end_date
 horizon_col_name: horizon
 initial_checked_models:
   - CNCovidHub-ensemble
-  - GZNL-NextWave
-  - XMU_CTModelling-FNN
-  - XMU_CTModelling-LSTM
-  - XMU_CTModelling-XGBoost
-  - XMU_CTModelling-GRU
-  - XMU_CTModelling-TCN
   - MUST-SEIRS
-  - LZU-Sentinel
+  - XMU_CTModelling-FNN
+  - XMU_CTModelling-GRU
+  - XMU_CTModelling-LSTM
+  - XMU_CTModelling-TCN
+  - XMU_CTModelling-XGBoost
+  - GZNL-Mantis
+  - GZNL-Mantis2
+  - LZU-CovidENKF
+  - LZU-FluENKF
+  - YIMUU-DiffQGBM
+  - YIMUU-FluDiffQGBM
 
 disclaimer: 此dashboard展示中国新冠、流感阳性率及登革热病例数的多模型预测结果。流感阳性率来自中国国家流感中心（CNIC）全国 ILI 标本实验室阳性率；新冠来自中国疾控中心哨点监测，登革热来自中国疾控中心法定传染病月报。新冠与流感为周频目标，登革热为月频目标。
 task_id_text:

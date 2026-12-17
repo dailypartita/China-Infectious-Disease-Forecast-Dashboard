@@ -376,6 +376,52 @@ class PatchAsOfTests(unittest.TestCase):
         self.assertEqual((self.root / "predtimechart-options.json").read_bytes(), options_bytes)
         self.assertEqual((self.root / "models-by-target.json").read_bytes(), side_bytes)
 
+    def test_drops_deleted_checked_models_already_missing_from_models(self):
+        covid = "wk inc covid prop ili"
+        options = _options(**{covid: ["2026-12-14"]})
+        options["current_date"] = "2026-12-14"
+        options["initial_as_of"] = "2026-12-14"
+        options["models"] = ["CNCovidHub-ensemble", "MUST-SEIRS"]
+        options["initial_checked_models"] = [
+            "CNCovidHub-ensemble",
+            "GZNL-NextWave",
+            "MUST-SEIRS",
+            "LZU-Sentinel",
+        ]
+        options["model_urls"] = {
+            "CNCovidHub-ensemble": "https://example.test/CNCovidHub-ensemble.yaml",
+            "MUST-SEIRS": "https://example.test/MUST-SEIRS.yaml",
+        }
+        self._save_options(options)
+        _write(
+            self.targets / "wk-inc-covid-prop-ili_CN_2026-12-14.json",
+            _series(["2026-12-07"], [1.0]),
+        )
+        (self.forecasts / "wk-inc-covid-prop-ili_CN_2026-12-14.json").write_text(
+            json.dumps({"CNCovidHub-ensemble": {}, "MUST-SEIRS": {}}) + "\n"
+        )
+        registered = ["CNCovidHub-ensemble", "MUST-SEIRS"]
+
+        result = patch.patch_ptc_data(
+            self.root,
+            {covid: {"2026-12-07": 1.0}},
+            metadata_exists=lambda model: model in registered,
+        )
+
+        saved = json.loads((self.root / "predtimechart-options.json").read_text())
+        self.assertEqual(saved["models"], ["CNCovidHub-ensemble", "MUST-SEIRS"])
+        self.assertEqual(
+            saved["initial_checked_models"],
+            ["CNCovidHub-ensemble", "MUST-SEIRS"],
+        )
+        self.assertTrue(result.options_changed)
+        again = patch.patch_ptc_data(
+            self.root,
+            {covid: {"2026-12-07": 1.0}},
+            metadata_exists=lambda model: model in registered,
+        )
+        self.assertFalse(again.options_changed)
+
     def test_refuses_to_drop_checked_model_without_metadata(self):
         flu = "wk inc flu prop ili"
         options = _options(**{flu: ["2026-11-09"]})
@@ -394,7 +440,7 @@ class PatchAsOfTests(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             patch.patch_ptc_data(self.root, {flu: hub}, metadata_exists=lambda model: False)
 
-        self.assertIn("GZNL-NextWave", str(caught.exception))
+        self.assertIn("no models with Hub metadata left", str(caught.exception))
         self.assertEqual((self.root / "predtimechart-options.json").read_bytes(), before)
         self.assertFalse((self.root / "models-by-target.json").exists())
 
