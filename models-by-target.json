@@ -23,5 +23,7 @@
         "XMU_CTModelling-XGBoost",
         "YIMUU-FluDiffQGBM"
     ],
-    "mo inc dengue cases": []
+    "mo inc dengue cases": [
+        "YIMUU-DengueGrowthFlexSEIR"
+    ]
 }
