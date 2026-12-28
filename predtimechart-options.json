@@ -1054,7 +1054,7 @@
             "2027-01-01"
         ]
     },
-    "initial_as_of": "2027-01-01",
+    "initial_as_of": "2026-12-21",
     "current_date": "2027-01-01",
     "models": [
         "CNCovidHub-ensemble",
