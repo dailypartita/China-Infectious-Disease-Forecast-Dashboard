@@ -31,6 +31,8 @@ this script:
   published are kept. Forecast JSON it did not publish (retired or test
   models) is not added. Leftover ``wk-inc-flu-hosp_*`` template files are
   never treated as ``wk inc flu prop ili``.
+- keeps a valid ``initial_as_of`` or selects the latest available date for
+  ``initial_target_var``. ``current_date`` is shared by all targets.
 - keeps a model in ``models`` only when ``model-metadata/<model>.yaml``
   still exists on the Hub. Ids found only in historical forecast JSON
   (deleted test models) are dropped. ``model_urls`` are added only for
@@ -491,6 +493,19 @@ def union_models(existing: list[str], discovered: list[str]) -> list[str]:
     return merged
 
 
+def reconcile_initial_as_of(options: dict) -> bool:
+    """PredTimeChart validates the initial date against the initial target only."""
+    target = options["initial_target_var"]
+    dates = options["available_as_ofs"].get(target)
+    if not dates:
+        raise RuntimeError(f"no available dates for initial target {target!r}")
+    if options.get("initial_as_of") in dates:
+        return False
+    # ISO dates sort chronologically, even if the generator changed their order.
+    options["initial_as_of"] = max(dates)
+    return True
+
+
 def patch_ptc_data(
     ptc_data: Path,
     hub_series: dict[str, dict[str, float]],
@@ -601,11 +616,13 @@ def patch_ptc_data(
     result.models_added = [model for model in kept_models if model not in existing_models]
     result.models_removed = [model for model in existing_models if model not in set(kept_models)]
     result.models_by_target = models_by_target
+    dates_changed = new_as_ofs != options.get("available_as_ofs")
+    options["available_as_ofs"] = new_as_ofs
+    initial_changed = reconcile_initial_as_of(options)
     result.options_changed = (
-        new_as_ofs != options.get("available_as_ofs") or models_changed or urls_changed or checked_changed
+        dates_changed or initial_changed or models_changed or urls_changed or checked_changed
     )
     if result.options_changed:
-        options["available_as_ofs"] = new_as_ofs
         if "models" in options or kept_models:
             options["models"] = kept_models
         if existing_urls is not None or urls:

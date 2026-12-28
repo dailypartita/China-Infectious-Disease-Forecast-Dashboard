@@ -28,6 +28,7 @@ def _options(**as_ofs):
         "target_variables": [{"value": target, "text": target, "plot_text": target} for target in targets],
         "task_ids": {target: {"location": [{"value": "CN", "text": "China"}]} for target in targets},
         "available_as_ofs": {target: list(dates) for target, dates in as_ofs.items()},
+        "initial_target_var": targets[0],
         "initial_as_of": "2026-11-02",
         "current_date": "2026-11-02",
         "disclaimer": "keep me",
@@ -48,6 +49,51 @@ class PatchAsOfTests(unittest.TestCase):
 
     def _save_options(self, options):
         (self.root / "predtimechart-options.json").write_text(json.dumps(options, indent=4))
+
+    def test_monthly_date_is_not_a_weekly_default(self):
+        covid = "wk inc covid prop ili"
+        dengue = "mo inc dengue cases"
+        options = _options(**{dengue: ["2027-01-01"], covid: ["2026-12-14", "2026-12-21"]})
+        options["initial_target_var"] = covid
+        options["initial_as_of"] = options["current_date"] = "2027-01-01"
+        self._save_options(options)
+        for target, dates in options["available_as_ofs"].items():
+            for date in dates:
+                path = self.targets / f"{patch.replace_chars(target)}_CN_{date}.json"
+                _write(path, _series(["2026-11-01"], [1]))
+
+        result = patch.patch_ptc_data(self.root, {})
+
+        self.assertTrue(result.options_changed)
+        saved = json.loads((self.root / "predtimechart-options.json").read_text())
+        self.assertEqual(saved, {**options, "initial_as_of": "2026-12-21"})
+        self.assertFalse(patch.patch_ptc_data(self.root, {}).options_changed)
+
+    def test_keeps_valid_historical_initial_date(self):
+        options = _options(**{"wk inc covid prop ili": ["2026-12-14", "2026-12-21"]})
+        options["initial_as_of"] = "2026-12-14"
+        options["current_date"] = "2026-12-21"
+        self.assertFalse(patch.reconcile_initial_as_of(options))
+        self.assertEqual(options["initial_as_of"], "2026-12-14")
+
+    def test_initial_date_removed_during_reconciliation(self):
+        target = "wk inc covid prop ili"
+        options = _options(**{target: ["2026-12-14", "2026-12-21"]})
+        options["initial_as_of"] = options["current_date"] = "2026-12-21"
+        self._save_options(options)
+        _write(self.targets / "wk-inc-covid-prop-ili_CN_2026-12-14.json", _series(["2026-12-07"], [1]))
+
+        patch.patch_ptc_data(self.root, {})
+
+        saved = json.loads((self.root / "predtimechart-options.json").read_text())
+        self.assertEqual(saved["available_as_ofs"][target], ["2026-12-14"])
+        self.assertEqual(saved["initial_as_of"], "2026-12-14")
+        self.assertEqual(saved["current_date"], "2026-12-21")
+
+    def test_refuses_empty_default_target_dates(self):
+        options = _options(**{"wk inc covid prop ili": [], "mo inc dengue cases": ["2027-01-01"]})
+        with self.assertRaisesRegex(RuntimeError, "no available dates for initial target"):
+            patch.reconcile_initial_as_of(options)
 
     def test_file_prefix_ignores_flu_hosp_template(self):
         prefixes = patch.file_prefixes(
@@ -615,7 +661,7 @@ class PatchAsOfTests(unittest.TestCase):
         saved = json.loads((self.root / "predtimechart-options.json").read_text())
         self.assertEqual(saved["initial_checked_models"], checked)
         self.assertEqual(saved["current_date"], "2026-11-09")
-        self.assertEqual(saved["initial_as_of"], "2026-11-09")
+        self.assertEqual(saved["initial_as_of"], "2026-11-02")
         self.assertEqual(sorted(saved["model_urls"]), registered)
         for model in deleted:
             self.assertNotIn(model, saved["models"])

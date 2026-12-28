@@ -520,11 +520,46 @@ function fadePlot(App, opacity) {
     }
 }
 
+// Rebuild Data can publish the global maximum before the per-target patch
+// finishes. PredTimeChart validates the default before reading URL options.
+function initialForecastOptions(options) {
+    var available = options && options.available_as_ofs;
+    var dates = available && available[options.initial_target_var];
+    if (!Array.isArray(dates) || dates.indexOf(options.initial_as_of) !== -1) {
+        return options;
+    }
+    var latest = maxDate(dates);
+    return latest ? Object.assign({}, options, { initial_as_of: latest }) : options;
+}
+
+function asOfForTargetChange(state, nextTarget) {
+    var current = state.selected_target_var;
+    var date = state.selected_as_of_date;
+    var dates = state.available_as_ofs || {};
+    // A weekly date can be a dengue truth snapshot without a forecast.
+    // Keep "latest" across frequencies, leaving history and seasons alone.
+    if (!state.is_season_mode && isMonthlyTarget(current) !== isMonthlyTarget(nextTarget) &&
+            date && date === maxDate(dates[current] || [])) {
+        return maxDate(dates[nextTarget] || []) || date;
+    }
+    return date;
+}
+
 function installForecastWindow(App) {
     if (!App || App.__forecastWindowInstalled) {
         return;
     }
     App.__forecastWindowInstalled = true;
+    var origInitialize = App.initialize.bind(App);
+    App.initialize = function (componentDiv, fetchData, indicateRedraw, options, ...rest) {
+        return origInitialize(componentDiv, fetchData, indicateRedraw, initialForecastOptions(options), ...rest);
+    };
+    // Run before PredTimeChart's change handler syncs the picker and fetches data.
+    document.addEventListener("change", function (event) {
+        if (event.target && event.target.id === "target_variable") {
+            App.state.selected_as_of_date = asOfForTargetChange(App.state, event.target.value);
+        }
+    }, true);
     var origFetch = App.fetchDataUpdatePlot.bind(App);
     var origUpdatePlot = typeof App.updatePlot === "function" ? App.updatePlot.bind(App) : null;
     if (origUpdatePlot && !App.__forecastWindowUpdatePlotWrapped) {
@@ -604,21 +639,19 @@ function bootForecastWindow() {
     }
     function tryInstall() {
         var App = document.predtimechart;
-        if (App && App.fetchDataUpdatePlot && !App.__forecastWindowInstalled) {
+        if (App && App.fetchDataUpdatePlot) {
+            document.removeEventListener("load", tryInstall, true);
             installForecastWindow(App);
             return true;
         }
         return false;
     }
-    if (tryInstall()) {
-        return;
+    if (!tryInstall()) {
+        // The generated module assigns document.predtimechart synchronously,
+        // then fetches options. Install on script load, before a cached response
+        // can initialize the chart. Polling alone can miss that first call.
+        document.addEventListener("load", tryInstall, true);
     }
-    var tries = 0;
-    var timer = setInterval(function () {
-        if (tryInstall() || ++tries > 500) {
-            clearInterval(timer);
-        }
-    }, 10);
 }
 
 if (typeof window !== "undefined" && window.document) {

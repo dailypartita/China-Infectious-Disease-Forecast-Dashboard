@@ -188,6 +188,43 @@ assert(!context.hasForecasts({}), "empty object has no forecasts");
 assert(!context.hasForecasts([]), "empty array has no forecasts");
 assert(context.hasForecasts({ m: { target_end_date: ["2026-11-01"] } }), "has forecasts");
 
+const weekly = "wk inc covid prop ili";
+const monthly = "mo inc dengue cases";
+const rawOptions = {
+    initial_target_var: weekly,
+    initial_as_of: "2027-01-01",
+    current_date: "2027-01-01",
+    available_as_ofs: {
+        [monthly]: ["2027-01-01"],
+        [weekly]: ["2026-12-21", "2026-12-14"]
+    }
+};
+assertEqual(context.initialForecastOptions(rawOptions), {...rawOptions, initial_as_of: "2026-12-21"},
+    "unpatched global default uses the latest available date for this target");
+assertEqual(rawOptions.initial_as_of, "2027-01-01", "keep the input options intact");
+const historical = {...rawOptions, initial_as_of: "2026-12-14"};
+assert(context.initialForecastOptions(historical) === historical, "valid historical date remains selected");
+const empty = {...rawOptions, available_as_ofs: {[weekly]: []}};
+assert(context.initialForecastOptions(empty) === empty, "let the chart report missing dates");
+
+const switching = {
+    selected_target_var: weekly,
+    selected_as_of_date: "2026-12-21",
+    available_as_ofs: {
+        [weekly]: ["2026-12-14", "2026-12-21"],
+        [monthly]: ["2026-12-21", "2027-01-01"],
+        "wk inc flu prop ili": ["2026-12-21", "2026-12-28"]
+    }
+};
+assertEqual(context.asOfForTargetChange(switching, monthly), "2027-01-01", "latest week to latest month");
+assertEqual(context.asOfForTargetChange(switching, "wk inc flu prop ili"), "2026-12-21", "keep same week");
+assertEqual(context.asOfForTargetChange({...switching, is_season_mode: true}, monthly),
+    "2026-12-21", "leave season navigation to the chart");
+assertEqual(context.asOfForTargetChange({...switching, selected_as_of_date: "2026-12-14"}, monthly),
+    "2026-12-14", "do not replace a historical selection with the latest month");
+assertEqual(context.asOfForTargetChange({...switching, selected_target_var: monthly,
+    selected_as_of_date: "2027-01-01"}, weekly), "2026-12-21", "latest month to latest week");
+
 const asOfState = {
     selected_target_var: "mo inc dengue cases",
     selected_as_of_date: "2026-11-09",
