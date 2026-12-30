@@ -93,14 +93,45 @@ assertEqual(
     "中国新冠 ILI 阳性率预测（疾控哨点监测）<br>截至 2026-11-09",
     "covid plot title is distinct"
 );
-assertEqual(
-    context.plotTitleFor({
-        selected_target_var: "wk inc flu prop ili",
-        selected_as_of_date: "2026-11-09"
-    }),
-    "中国流感 ILI 标本阳性率预测（国家流感中心）<br>截至 2026-11-09",
-    "flu plot title is distinct"
-);
+const fluTitleState = {
+    selected_target_var: "wk inc flu prop ili",
+    selected_as_of_date: "2026-12-28"
+};
+const credits = "（数据来自国家流感中心，预测来自广州国家实验室、厦门大学、兰州大学、澳门科技大学、百度）";
+for (const width of [1292, 700, 500, 320, 240]) {
+    const title = context.plotTitleFor(fluTitleState, width);
+    assertEqual(title.replace(/<[^>]+>/g, ""),
+        "中国流感 ILI 标本阳性率预测" + credits + "截至 2026-12-28",
+        "flu title keeps all source credits and the selected date at " + width);
+    const lines = title.split("<br>").slice(1, -1);
+    assert(lines.every(line => line.replace(/<[^>]+>/g, "").length * 13 <= width),
+        "the credit lines fit the chart at " + width);
+    assert(lines.slice(0, -1).every(line => /[，、]<\/span>$/.test(line)),
+        "credit rows break only between names");
+}
+assert(context.plotTitleFor({...fluTitleState, selected_as_of_date: "2026-12-21"})
+    .endsWith("<br>截至 2026-12-21"), "the flu date follows the selected week");
+
+const creditPlot = {clientWidth: 1292, layout: {}};
+const creditApp = {state: {...fluTitleState}};
+const resized = [];
+context.ResizeObserver = class {
+    constructor(callback) { this.resize = callback; }
+    observe(plot) { assert(plot === creditPlot, "watch the forecast plot"); }
+};
+context.Plotly = {relayout: (plot, update) => resized.push(update)};
+const wide = context.applyChartLabels(creditApp, creditPlot);
+creditPlot.clientWidth = 320;
+creditApp._creditObserver.resize();
+assertEqual(resized[0].title.text, context.plotTitleFor(fluTitleState, 320), "rewrap credits after resize");
+assert(resized[0]["margin.t"] > wide["margin.t"], "extra rows leave more room above the chart");
+assert(resized[0].autosize && !("xaxis.range" in resized[0]) && !("yaxis.range" in resized[0]),
+    "resizing keeps the current zoom");
+creditApp._creditObserver.resize();
+creditApp.state.selected_target_var = "wk inc covid prop ili";
+creditPlot.clientWidth = 700;
+creditApp._creditObserver.resize();
+assertEqual(resized.length, 1, "ignore unchanged widths and other outcomes");
 
 const covidState = {
     selected_target_var: "wk inc covid prop ili",

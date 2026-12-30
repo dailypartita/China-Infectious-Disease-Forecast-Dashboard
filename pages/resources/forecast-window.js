@@ -26,6 +26,7 @@ var FORECAST_WINDOW_MONTHLY_HISTORY_MONTHS = 24;
 var FORECAST_ASOF_PROBE_LIMIT = 24;
 var DENGUE_TARGET = "mo inc dengue cases";
 var DENGUE_YAXIS_RANGE = [0, 30000];
+var CREDIT_FONT_SIZE = 13;
 var CHART_LABELS = {
     "wk inc covid prop ili": {
         title: "中国新冠 ILI 阳性率预测（疾控哨点监测）",
@@ -33,7 +34,8 @@ var CHART_LABELS = {
         disclaimer: "本图展示中国疾控中心哨点监测的全国 ILI 病例中 SARS-CoV-2 阳性率的多模型周预测。"
     },
     "wk inc flu prop ili": {
-        title: "中国流感 ILI 标本阳性率预测（国家流感中心）",
+        title: "中国流感 ILI 标本阳性率预测",
+        credits: "（数据来自国家流感中心，预测来自广州国家实验室、厦门大学、兰州大学、澳门科技大学、百度）",
         yaxis: "阳性率（%）",
         disclaimer: "本图展示中国国家流感中心（CNIC）全国 ILI 标本实验室阳性率的多模型周预测。"
     },
@@ -111,7 +113,24 @@ function chartLabelsFor(target) {
     return CHART_LABELS[target] || null;
 }
 
-function plotTitleFor(state) {
+// Keep the credits inside the Plotly title so they also appear in PNGs.
+// Plotly needs explicit line breaks. Wrap only between complete names.
+function creditRows(credits, width) {
+    var parts = credits.match(/[^，、]+[，、]?/g);
+    var rows = [];
+    var line = "";
+    for (var i = 0; i < parts.length; i++) {
+        if (line && width && (line.length + parts[i].length) * CREDIT_FONT_SIZE > width - 24) {
+            rows.push(line);
+            line = "";
+        }
+        line += parts[i];
+    }
+    rows.push(line);
+    return rows;
+}
+
+function plotTitleFor(state, width) {
     if (!state) {
         return null;
     }
@@ -120,7 +139,13 @@ function plotTitleFor(state) {
         return null;
     }
     var asOf = ymd(state.selected_as_of_date);
-    return labels.title + (asOf ? "<br>截至 " + asOf : "");
+    var title = labels.title;
+    if (labels.credits) {
+        creditRows(labels.credits, width).forEach(function (line) {
+            title += '<br><span style="font-size:' + CREDIT_FONT_SIZE + 'px">' + line + '</span>';
+        });
+    }
+    return title + (asOf ? "<br>截至 " + asOf : "");
 }
 
 function computeYaxisRelayout(target) {
@@ -147,7 +172,28 @@ function titleLayout(text) {
     };
 }
 
-function applyChartLabels(App) {
+// Resize the plot and rewrap credits without resetting the user's zoom.
+function watchCreditWidth(App, plot) {
+    if (!plot || App._creditObserver || typeof ResizeObserver === "undefined") {
+        return;
+    }
+    var width = plot.clientWidth;
+    App._creditObserver = new ResizeObserver(function () {
+        if (!plot.clientWidth || width === plot.clientWidth) {
+            return;
+        }
+        width = plot.clientWidth;
+        var labels = chartLabelsFor(App.state.selected_target_var);
+        if (labels && labels.credits && !App.state.is_season_mode && plot.layout) {
+            var update = applyChartLabels(App, plot);
+            update.autosize = true;
+            Plotly.relayout(plot, update);
+        }
+    });
+    App._creditObserver.observe(plot);
+}
+
+function applyChartLabels(App, plot) {
     if (!App || !App.state) {
         return null;
     }
@@ -155,15 +201,23 @@ function applyChartLabels(App) {
     if (!labels) {
         return null;
     }
-    var title = plotTitleFor(App.state);
+    var title = plotTitleFor(App.state, plot && plot.clientWidth);
     var disclaimer = typeof document !== "undefined" ? document.getElementById("disclaimer") : null;
     if (disclaimer) {
         disclaimer.textContent = labels.disclaimer;
     }
-    return {
+    var update = {
         title: titleLayout(title),
         "yaxis.title.text": labels.yaxis
     };
+    if (labels.credits) {
+        watchCreditWidth(App, plot);
+        // Reserve room below the mode bar and above the top y-axis tick.
+        update.title.y = 1;
+        update.title.pad = { t: 30 };
+        update["margin.t"] = 40 + 22 * title.split("<br>").length;
+    }
+    return update;
 }
 
 function layoutTitleText(layout) {
@@ -417,7 +471,8 @@ function applyFocusRange(App, options) {
     var skipX = firstApply && urlSpecifiesXaxis();
     var skipY = firstApply && urlSpecifiesYaxis();
     var range = computeXaxisRange(App.state);
-    var update = applyChartLabels(App) || {};
+    var plot = typeof document !== "undefined" ? document.getElementById("ploty_div") : null;
+    var update = applyChartLabels(App, plot) || {};
     if (!skipX && range) {
         update["xaxis.range"] = range;
     }
@@ -430,7 +485,6 @@ function applyFocusRange(App, options) {
             }
         }
     }
-    var plot = typeof document !== "undefined" ? document.getElementById("ploty_div") : null;
     var hasUpdate = false;
     for (key in update) {
         if (Object.prototype.hasOwnProperty.call(update, key)) {
